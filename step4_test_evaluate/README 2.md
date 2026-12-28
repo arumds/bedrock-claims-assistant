@@ -24,7 +24,7 @@ python step3_components/claim_pipeline.py --all
 ```bash
 python step4_test_evaluate/compare_models.py
 # or choose your own models:
-python step4_test_evaluate/compare_models.py --models eu.amazon.nova-lite-v1:0,eu.amazon.nova-pro-v1:0
+python step4_test_evaluate/compare_models.py --models us.amazon.nova-lite-v1:0,us.amazon.nova-pro-v1:0
 ```
 
 Each model runs the **full pipeline** (extraction and summary) on every document and is scored on:

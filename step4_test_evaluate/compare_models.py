@@ -16,7 +16,7 @@ Outputs in step4_test_evaluate/results/:
   <model>__<doc>.json      full pipeline output, for reading summaries side by side
 
   python step4_test_evaluate/compare_models.py
-  python step4_test_evaluate/compare_models.py --models eu.amazon.nova-lite-v1:0,eu.amazon.nova-pro-v1:0
+  python step4_test_evaluate/compare_models.py --models us.amazon.nova-lite-v1:0,us.amazon.nova-pro-v1:0
   python step4_test_evaluate/compare_models.py --no-judge      # skip LLM-as-a-judge calls
 """
 from __future__ import annotations
@@ -254,7 +254,7 @@ def build_report(agg, rows, failures, cq, judge_model, n_docs) -> str:
     rec = recommend(agg)
     mode = "**MOCK MODE: synthetic numbers, not real model results**" if config.MOCK_MODE else "live Amazon Bedrock"
     lines = ["# Solution evaluation report", "",
-             f"Generated {datetime.now():%Y-%m-%d %H:%M} · region `{config.REGION}` · {mode} · "
+             f"Generated {datetime.now():%Y-%m-%d %H:%M} · S3 `{config.REGION}` · Bedrock `{config.BEDROCK_REGION}` · {mode} · "
              f"{n_docs} documents · {len(agg)} models", "",
              "## Scorecard (recommended configuration)", "",
              "| Criterion | Result |", "|---|---|",

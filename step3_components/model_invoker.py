@@ -54,7 +54,7 @@ RETRYABLE = {
 
 class ModelInvoker:
     """One interface for calling any Bedrock model, with retries and metrics."""
-    def __init__(self, region: str = config.REGION, mock: bool = config.MOCK_MODE,
+    def __init__(self, region: str = config.BEDROCK_REGION, mock: bool = config.MOCK_MODE,
                  max_retries: int = 2):
         self.mock = mock
         self.max_retries = max_retries
@@ -65,7 +65,7 @@ class ModelInvoker:
     def client(self):
         """Lazily created bedrock-runtime client."""
         if self._client is None:
-            if self.region == config.REGION:
+            if self.region == config.BEDROCK_REGION:
                 self._client = config.bedrock_runtime()  # shared, adaptive retries
             else:
                 import boto3

@@ -37,7 +37,10 @@ def _inference_profile_prefix(region: str) -> str:
     return ""
 
 
-PREFIX = os.getenv("BEDROCK_PROFILE_PREFIX", _inference_profile_prefix(REGION))
+# Bedrock can run in a different region from your S3 bucket (quotas differ per
+# region - e.g. a new account may have 0 in eu-central-1 but normal limits in us-east-1).
+BEDROCK_REGION = os.getenv("BEDROCK_REGION", REGION)
+PREFIX = os.getenv("BEDROCK_PROFILE_PREFIX", _inference_profile_prefix(BEDROCK_REGION))
 
 # --- AWS credentials ----------------------------------------------------------
 # If AWS_PROFILE is set (setup_aws.sh writes it to .env), use that profile
@@ -104,7 +107,7 @@ def bedrock_runtime():
         import boto3
         from botocore.config import Config
         _BEDROCK_RUNTIME = boto3.client(
-            "bedrock-runtime", region_name=REGION,
+            "bedrock-runtime", region_name=BEDROCK_REGION,
             config=Config(read_timeout=120, retries={"mode": "adaptive", "max_attempts": 10}))
     return _BEDROCK_RUNTIME
 
@@ -123,6 +126,9 @@ EXTRACTION_MODEL = os.getenv("EXTRACTION_MODEL", f"{PREFIX}amazon.nova-pro-v1:0"
 SUMMARY_MODEL = os.getenv("SUMMARY_MODEL", f"{PREFIX}amazon.nova-lite-v1:0")
 # Embeddings for the RAG policy knowledge base.
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "amazon.titan-embed-text-v2:0")
+# "bedrock" = Titan embeddings (default). "local" = build the policy index on your
+# machine with keyword vectors - no Bedrock calls for RAG (use if Titan is throttled).
+EMBEDDING_BACKEND = os.getenv("EMBEDDING_BACKEND", "bedrock").lower()
 
 # Judge model for LLM-as-a-judge summary scoring in Step 4. Ideally a model
 # that is NOT one of the models being compared, to limit self-preference bias.

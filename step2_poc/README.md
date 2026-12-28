@@ -5,7 +5,7 @@ Run every command from the **project root** (`..`), with your virtualenv active.
 ## 2.1 Set up the AWS environment
 
 ```bash
-bash step2_poc/setup_aws.sh <your-initials> eu-central-1
+bash step2_poc/setup_aws.sh <your-initials> us-east-1
 ```
 
 The script:

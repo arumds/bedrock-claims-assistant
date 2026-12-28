@@ -28,12 +28,13 @@ import mock_bedrock  # noqa: E402
 from step2_poc.s3_storage import DocumentStore  # noqa: E402
 
 INDEX_FILE = config.PROJECT_ROOT / (".rag_index_mock.json" if config.MOCK_MODE else ".rag_index.json")
+INDEX_ID = "local-keywords" if (config.MOCK_MODE or config.EMBEDDING_BACKEND == "local") else config.EMBEDDING_MODEL
 
 
 def embed(text: str) -> list[float]:
     """Embed text with Titan Text Embeddings V2 (or the mock embedding offline)."""
-    if config.MOCK_MODE:
-        return mock_bedrock.mock_embedding(text)
+    if config.MOCK_MODE or config.EMBEDDING_BACKEND == "local":
+        return mock_bedrock.mock_embedding(text)  # local keyword vectors, no AWS call
     resp = config.call_with_backoff(lambda: config.bedrock_runtime().invoke_model(
         modelId=config.EMBEDDING_MODEL,
         body=json.dumps({"inputText": text[:8000], "dimensions": 512, "normalize": True}),
@@ -83,21 +84,21 @@ class PolicyKnowledgeBase:
                 "(use the same MOCK_MODE setting as this command; check .env)")
         if INDEX_FILE.exists() and not force:
             cached = json.loads(INDEX_FILE.read_text())
-            if cached.get("keys") == keys and cached.get("model") == config.EMBEDDING_MODEL:
+            if cached.get("keys") == keys and cached.get("model") == INDEX_ID:
                 self.chunks = cached["chunks"]
                 return self
         self.chunks = []
         for key in keys:
             text = self.store.get_bytes(key).decode("utf-8")
             self.chunks += chunk_policy(Path(key).name, text)
-        if not config.MOCK_MODE:
-            print(f"Building policy index: embedding {len(self.chunks)} sections with "
-                  f"{config.EMBEDDING_MODEL} (one-time, cached in {INDEX_FILE.name}) ...")
+        remote = INDEX_ID == config.EMBEDDING_MODEL
+        print(f"Building policy index: {len(self.chunks)} sections with {INDEX_ID} "
+              f"(one-time, cached in {INDEX_FILE.name}) ...") if not config.MOCK_MODE else None
         for i, c in enumerate(self.chunks):
-            if i and not config.MOCK_MODE:
+            if i and remote:
                 time.sleep(config.EMBED_DELAY_S)
             c["embedding"] = embed(c["text"])
-        INDEX_FILE.write_text(json.dumps({"keys": keys, "model": config.EMBEDDING_MODEL,
+        INDEX_FILE.write_text(json.dumps({"keys": keys, "model": INDEX_ID,
                                           "chunks": self.chunks}))
         return self
 

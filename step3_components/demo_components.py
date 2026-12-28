@@ -32,7 +32,7 @@ print("   bad output ->", v.validate_extraction(bad).to_dict())
 masked, counts = v.redact_pii("SSN 123-45-6789, mail a@b.com, IBAN FI21 1234 5600 0007 85")
 print("   redact_pii ->", masked, counts)
 
-print("\n3) ModelInvoker", "(MOCK)" if config.MOCK_MODE else f"({config.REGION})")
+print("\n3) ModelInvoker", "(MOCK)" if config.MOCK_MODE else f"({config.BEDROCK_REGION})")
 inv = ModelInvoker()
 resp = inv.invoke(config.SUMMARY_MODEL, "In one sentence, what is subrogation in insurance?",
                   system="Be concise.", max_tokens=100)

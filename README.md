@@ -64,7 +64,7 @@ You need:
 
 Then go to Step 1 and follow the steps in order. `bash step2_poc/setup_aws.sh <initials> <region>` creates the bucket and writes `.env` for you.
 
-> **Region tip:** you are in Finland, so `eu-central-1` (Frankfurt) or `eu-north-1` (Stockholm) are good choices. The code picks the `eu.` cross-region inference profiles automatically from `AWS_REGION`.
+> **Region tip:** the project defaults to `us-east-1` (N. Virginia), which has the widest Bedrock model availability and the most generous default quotas for new accounts. The code picks the `us.` cross-region inference profiles automatically from `AWS_REGION`.
 
 ## Cost and cleanup
 

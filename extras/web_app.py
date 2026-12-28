@@ -66,7 +66,7 @@ button.primary{background:#2563eb;color:#fff;border-color:#2563eb} table{border-
 def _render(rid=None, thanks=False):
     return render_template_string(PAGE, keys=pipe.store.list_keys(config.CLAIMS_PREFIX),
                                   r=RESULTS.get(rid), rid=rid, thanks=thanks,
-                                  mock=config.MOCK_MODE, region=config.REGION)
+                                  mock=config.MOCK_MODE, region=config.BEDROCK_REGION)
 
 
 @app.get("/")
