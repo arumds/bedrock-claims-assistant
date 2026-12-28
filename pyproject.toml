@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=65"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claims-assistant"
+version = "0.1.0"
+description = "Insurance claims assistant on Amazon Bedrock"
+requires-python = ">=3.10"
+dependencies = ["boto3>=1.35", "flask>=3.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+claims-assistant = "claims_assistant.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["claims_assistant*"]
+
+[tool.setuptools.package-data]
+"claims_assistant.web" = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

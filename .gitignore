@@ -5,5 +5,6 @@ __pycache__/
 .local_s3/
 .rag_index*.json
 .uploads/
-extras/feedback.jsonl
-step4_test_evaluate/results/
+feedback.jsonl
+results/
+*.egg-info/

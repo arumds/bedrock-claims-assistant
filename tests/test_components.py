@@ -1,15 +1,8 @@
-"""Offline unit tests:  MOCK_MODE=1 python -m pytest -q"""
-import os
-import sys
-from pathlib import Path
+"""Offline unit tests:  python -m pytest -q"""
+import pytest
 
-os.environ["MOCK_MODE"] = "1"
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-import pytest  # noqa: E402
-
-from step3_components.content_validator import ContentValidator  # noqa: E402
-from step3_components.prompt_manager import PromptTemplateManager  # noqa: E402
+from claims_assistant.bedrock.prompt_manager import PromptTemplateManager
+from claims_assistant.claims.validator import ContentValidator
 
 v = ContentValidator()
 
@@ -63,10 +56,9 @@ def test_redaction():
 
 def test_pipeline_end_to_end_mock():
     """The full pipeline runs offline and redacts PII."""
-    from step2_poc.upload_documents import main as upload_main
-    from step3_components.claim_pipeline import ClaimPipeline
-    sys.argv = ["upload"]
-    upload_main()
+    from claims_assistant.claims.pipeline import ClaimPipeline
+    from claims_assistant.cli import main
+    main(["upload"])
     r = ClaimPipeline().process("claims/claim_002_home_water_damage.txt", save=False)
     assert r["extracted_info"]["policy_number"] == "HOME-2024-118902"
     assert r["pii_redacted"].get("ssn") == 1
@@ -74,9 +66,9 @@ def test_pipeline_end_to_end_mock():
 
 
 def test_evaluation_scoring():
-    """Step 4 scoring: field matching, verdict parsing, key-fact recall, retrieval recall."""
-    from step4_test_evaluate.compare_models import (field_correct, key_fact_recall,
-                                                    retrieval_recall, verdict_of)
+    """Evaluation scoring: field matching, verdict parsing, key-fact recall, retrieval recall."""
+    from claims_assistant.evaluation.compare_models import (field_correct, key_fact_recall,
+                                                            retrieval_recall, verdict_of)
     assert field_correct("claim_amount", "3060", 3060.0)
     assert field_correct("claimant_name", "maria virtanen ", "Maria Virtanen")
     assert not field_correct("incident_date", None, "2026-03-03")
@@ -86,3 +78,15 @@ def test_evaluation_scoring():
     assert key_fact_recall("Gradual leak excluded", facts) == (0.5, ["B"])
     r = {"policy_sections_used": ["[Section 2.1] x", "[Section 2.2] y"]}
     assert retrieval_recall(r, ["2.1", "2.2", "2.3", "2.5"]) == 0.5
+
+
+def test_web_app_process_and_feedback(tmp_path, monkeypatch):
+    """The web app processes a claim, shows the result and stores feedback."""
+    from claims_assistant.web import app as web
+    monkeypatch.setattr(web, "FEEDBACK_FILE", tmp_path / "feedback.jsonl")
+    client = web.create_app().test_client()
+    page = client.post("/process", data={"key": "claims/claim_001_auto_collision.txt"}, follow_redirects=True)
+    assert page.status_code == 200 and b"AUTO-2025-004417" in page.data
+    rid = page.request.args["rid"]
+    assert b"feedback saved" in client.post(f"/feedback/{rid}", data={"rating": "up"}, follow_redirects=True).data
+    assert '"rating": "up"' in (tmp_path / "feedback.jsonl").read_text()
