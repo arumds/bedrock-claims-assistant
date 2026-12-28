@@ -36,6 +36,8 @@ python -m claims_assistant process --all
 
 Settings live in `claims_assistant/config.py` and can be overridden in `.env` (see `.env.example`). You are responsible for any AWS charges, so set a billing alert. `bash scripts/cleanup.sh` deletes the bucket and local caches.
 
+> **PII:** SSNs, IBANs, card numbers, emails and phone numbers are redacted from text claims before a model sees them. PDF and Word files are sent **unredacted**, and their results carry a warning.
+
 ## Commands
 
 | Command | What it does |

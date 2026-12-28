@@ -90,3 +90,35 @@ def test_web_app_process_and_feedback(tmp_path, monkeypatch):
     rid = page.request.args["rid"]
     assert b"feedback saved" in client.post(f"/feedback/{rid}", data={"rating": "up"}, follow_redirects=True).data
     assert '"rating": "up"' in (tmp_path / "feedback.jsonl").read_text()
+
+
+class FakeBedrock:
+    """Records Converse requests and replies with a fixed extraction."""
+    def __init__(self):
+        self.requests = []
+
+    def converse(self, **kwargs):
+        """Return a valid extraction for every request."""
+        self.requests.append(kwargs)
+        text = ('{"claimant_name": "Maria Virtanen", "policy_number": "AUTO-2025-004417", "claim_type": "auto", '
+                '"incident_date": "2026-09-14", "claim_amount": 3060, "incident_description": "Rear-ended"}')
+        return {"output": {"message": {"content": [{"text": text}]}}, "usage": {}, "stopReason": "end_turn"}
+
+
+def test_pdf_claim_reaches_the_model_and_warns_about_pii(tmp_path):
+    """A PDF is attached with its real format and bytes, and the result says it was not redacted."""
+    from claims_assistant.bedrock.model_invoker import ModelInvoker
+    from claims_assistant.claims.pipeline import ClaimPipeline
+    from claims_assistant.documents.loader import upload_claim
+    pdf = tmp_path / "my_claim.pdf"
+    pdf.write_bytes(b"%PDF-1.4 test")
+    invoker = ModelInvoker(mock=False)
+    invoker._client = FakeBedrock()
+    pipe = ClaimPipeline(invoker=invoker)
+    upload_claim(pipe.store, pdf)
+    r = pipe.process("claims/my_claim.pdf", save=False)
+    content = invoker._client.requests[0]["messages"][0]["content"]
+    assert content[0]["document"] == {"name": "my-claim", "format": "pdf", "source": {"bytes": b"%PDF-1.4 test"}}
+    warnings = r["extraction_validation"]["warnings"]
+    assert any("not redacted" in w for w in warnings)
+    assert not any("hallucination" in w for w in warnings)

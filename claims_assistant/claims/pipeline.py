@@ -32,12 +32,15 @@ class ClaimPipeline:
         resp = self.invoker.invoke_template(self.prompts, "extract_info", model_id,
                                             document=attachment, document_text=document_text)
         calls = [resp]
-        check = self.validator.validate_extraction(resp.text, source_text=document_text)
+        source_text = None if attachment else document_text  # an attachment's text isn't available to check against
+        check = self.validator.validate_extraction(resp.text, source_text=source_text)
         if not check.valid:  # one repair attempt
             fix = self.invoker.invoke_template(self.prompts, "repair_json", model_id,
                                                errors="\n".join(check.errors), bad_output=resp.text)
             calls.append(fix)
-            check = self.validator.validate_extraction(fix.text, source_text=document_text)
+            check = self.validator.validate_extraction(fix.text, source_text=source_text)
+        if attachment:
+            check.warnings.append("Attached file was sent to the model as is: PII in it was not redacted")
         return {"data": check.data, "validation": check.to_dict(), "calls": calls}
 
     def summarise(self, extracted: dict, model_id: str) -> dict:

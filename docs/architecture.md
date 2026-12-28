@@ -27,7 +27,7 @@
 1. **Converse API instead of `invoke_model`.** `invoke_model` request formats are model-specific. Converse works across Nova, Claude, Llama and Mistral without changes.
 2. **Cross-region inference profiles** (`us.` / `eu.` prefixes) for higher throughput and availability.
 3. **RAG with a metadata filter.** Policy chunks are tagged with their product (AUTO, HOME, HLT). Retrieval first filters by the claim's policy-number prefix, so a home claim never gets auto-policy clauses.
-4. **Guardrails in code.** PII is redacted *before* the model call, and the JSON and the summary are validated *after* it. Amazon Bedrock Guardrails is the managed alternative for production.
+4. **Guardrails in code.** PII in text claims is redacted *before* the model call (PDF/DOCX attachments are not redacted yet), and the JSON and the summary are validated *after* it. Amazon Bedrock Guardrails is the managed alternative for production.
 5. **Production path:** S3 event → Step Functions → Lambda for each stage; Bedrock Knowledge Bases instead of the local vector index; DynamoDB for results; Bedrock Guardrails; CloudWatch metrics for latency, tokens and validation failures.
 
 ## Upgrading to Bedrock Knowledge Bases

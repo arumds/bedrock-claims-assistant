@@ -25,12 +25,12 @@ def upload_samples(store: DocumentStore) -> list[str]:
             + [store.upload_file(f, config.POLICIES_PREFIX + f.name) for f in policies])
 
 
-def load_document(store: DocumentStore, key: str) -> tuple[str, dict | None]:
-    """Text files are inlined; PDFs/DOCX are sent as a Converse document block
-    so the model does the document understanding (layout, tables)."""
+def load_document(store: DocumentStore, key: str) -> tuple[str, tuple[str, str, bytes] | None]:
+    """Return (text, attachment). Text files are inlined; PDFs/DOCX become a
+    (name, format, bytes) attachment for ModelInvoker, so the model reads the layout."""
     data = store.get_bytes(key)
     ext = Path(key).suffix.lower().lstrip(".")
     if ext in ("txt", "md", "csv", "html"):
         return data.decode("utf-8", errors="replace"), None
     name = re.sub(r"[^A-Za-z0-9\-]", "-", Path(key).stem)[:100]
-    return "(see attached document)", {"name": name, "format": ext, "source": {"bytes": data}}
+    return "(see attached document)", (name, ext, data)
