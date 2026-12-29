@@ -1,6 +1,6 @@
 # Claims Assistant
 
-Processes insurance claim documents with Amazon Bedrock. It stores claims in S3, extracts structured data, checks the claim against the policy wording (RAG) and writes a cited summary for an adjuster. There is a command line and a small web UI.
+Processes insurance claim documents with Amazon Bedrock. It stores claims in S3, extracts structured data, checks the claim against the policy wording (RAG) and writes a cited summary for a human reviewer. There is a command line and a small web UI.
 
 See [docs/architecture.md](docs/architecture.md) for the design and model choices.
 
@@ -69,5 +69,3 @@ docs/  sample_data/  scripts/  tests/
 ```bash
 python -m pytest -q      # offline, uses temporary folders
 ```
-
-The original course version, organised by assignment step, is at the git tag `course-submission`.
